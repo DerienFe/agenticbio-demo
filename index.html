@@ -7,6 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://3dmol.org/build/3Dmol-min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/ngl@latest/dist/ngl.min.js"></script>
     <style>
         *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
         :root {
@@ -530,6 +531,71 @@
             .metric-grid { grid-template-columns: 1fr; }
             .pain-grid { grid-template-columns: 1fr; }
         }
+
+        /* ===== HOME SEARCH WIDGET ===== */
+        .home-search-wrap { max-width: 560px; margin: 0 auto; }
+        .home-search-box {
+            display: flex; align-items: center; gap: 10px;
+            background: var(--glass-bg); border: 1px solid var(--glass-border);
+            border-radius: 14px; padding: 12px 16px;
+            backdrop-filter: blur(var(--glass-blur)); -webkit-backdrop-filter: blur(var(--glass-blur));
+            box-shadow: var(--glass-shadow); transition: all 0.3s;
+        }
+        .home-search-box:focus-within {
+            border-color: var(--accent-teal);
+            box-shadow: var(--glass-shadow-hover), 0 0 0 3px rgba(0,212,170,0.1);
+        }
+        .home-search-box input {
+            flex: 1; background: none; border: none; outline: none;
+            color: var(--text); font-size: 0.95rem; font-family: 'Inter', sans-serif;
+        }
+        .home-search-box input::placeholder { color: var(--text3); }
+        .home-search-btn {
+            background: linear-gradient(135deg, var(--accent-teal), #00b894);
+            color: #060a10; border: none; padding: 8px 20px;
+            border-radius: 10px; font-weight: 600; font-size: 0.85rem;
+            cursor: pointer; transition: all 0.3s; font-family: 'Inter', sans-serif;
+        }
+        .home-search-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(0,212,170,0.3); }
+        .home-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; justify-content: center; }
+        .home-chip {
+            background: var(--glass-bg); border: 1px solid var(--glass-border);
+            border-radius: 16px; padding: 4px 12px;
+            font-size: 0.75rem; color: var(--text3); cursor: pointer;
+            transition: all 0.3s; backdrop-filter: blur(10px);
+        }
+        .home-chip:hover { border-color: var(--accent-teal); color: var(--accent-teal); background: rgba(0,212,170,0.08); }
+        .home-results-container {
+            width: 100%; max-width: 640px; margin: 20px auto 0;
+            overflow: hidden; transition: max-height 0.5s ease, opacity 0.4s;
+            max-height: 0; opacity: 0;
+        }
+        .home-results-container.visible { max-height: 2000px; opacity: 1; }
+        .home-results-card {
+            background: var(--glass-bg); border: 1px solid var(--glass-border);
+            border-radius: var(--glass-radius); padding: 20px;
+            backdrop-filter: blur(var(--glass-blur)); -webkit-backdrop-filter: blur(var(--glass-blur));
+            box-shadow: var(--glass-shadow);
+        }
+        #home-ngl-container { width: 100%; height: 300px; border-radius: 12px; overflow: hidden; margin-top: 16px; background: rgba(0,0,0,0.3); border: 1px solid var(--glass-border); }
+        .home-results-card .result-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+        .home-results-card .result-header .badge { background: rgba(0,212,170,0.15); color: var(--accent-teal); padding: 4px 12px; border-radius: 8px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+        .home-results-card .result-header h3 { font-size: 1.1rem; font-weight: 600; }
+        .home-results-card .result-header a { color: var(--accent-teal); text-decoration: none; font-size: 0.85rem; }
+        .home-results-card .result-header a:hover { text-decoration: underline; }
+        .home-results-card .result-grid { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; font-size: 0.9rem; }
+        .home-results-card .result-grid .label { color: var(--text3); font-weight: 500; white-space: nowrap; }
+        .home-results-card .result-grid .value { color: var(--text); }
+        .home-results-card .result-grid .value a { color: var(--accent-teal); text-decoration: none; }
+        .home-results-card .result-grid .value a:hover { text-decoration: underline; }
+        .home-results-card .result-desc { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); color: var(--text2); font-size: 0.9rem; line-height: 1.7; }
+        .home-results-card .paper { padding: 16px 0; border-bottom: 1px solid var(--border); }
+        .home-results-card .paper:last-child { border-bottom: none; }
+        .home-results-card .paper h4 { font-size: 0.95rem; font-weight: 600; margin-bottom: 4px; line-height: 1.4; }
+        .home-results-card .paper h4 a { color: var(--text); text-decoration: none; }
+        .home-results-card .paper h4 a:hover { color: var(--accent-teal); }
+        .home-results-card .paper .meta { color: var(--text3); font-size: 0.8rem; margin-bottom: 6px; }
+        .home-results-card .error-msg { color: #ff6b6b; text-align: center; padding: 20px; }
     </style>
 </head>
 <body>
@@ -782,6 +848,37 @@
 
 <div class="section-divider"></div>
 
+<!-- Quick Search -->
+<section id="quick-search">
+    <div class="label">Try It Now</div>
+    <h2 class="title reveal">Quick Search</h2>
+    <p class="reveal" style="color:var(--text2);max-width:600px;margin-bottom:2rem;text-align:center">Look up any protein, structure, or research topic — right here.</p>
+
+    <div class="home-search-wrap reveal">
+        <div class="home-search-box">
+            <span style="opacity:0.5;font-size:1.1rem">🔍</span>
+            <input type="text" id="homeSearchInput" placeholder="Quick search — UniProt, PDB, AlphaFold, or a research topic..." autocomplete="off">
+            <button class="home-search-btn" onclick="homeHandleSearch()">Search</button>
+        </div>
+        <div class="home-chips">
+            <span class="home-chip" onclick="homeFillSearch('P63165')">P63165</span>
+            <span class="home-chip" onclick="homeFillSearch('2LGV')">2LGV</span>
+            <span class="home-chip" onclick="homeFillSearch('AF-Q15843-F1')">AF-Q15843-F1</span>
+            <span class="home-chip" onclick="homeFillSearch('Research: RBX1 binder design')">RBX1 research</span>
+        </div>
+    </div>
+
+    <div class="home-results-container" id="homeResultsContainer">
+        <div class="home-results-card" id="homeResultsCard"></div>
+    </div>
+
+    <div class="reveal" style="text-align:center;margin-top:1.5rem">
+        <a href="environment.html" style="color:var(--text3);font-size:0.85rem;text-decoration:none;transition:color 0.2s" onmouseover="this.style.color='var(--accent-teal)'" onmouseout="this.style.color='var(--text3)'">Full Environment →</a>
+    </div>
+</section>
+
+<div class="section-divider"></div>
+
 <!-- Learnings -->
 <section id="learnings">
     <div class="label">What We Learned</div>
@@ -929,6 +1026,216 @@ document.querySelectorAll('a[href^="#"]').forEach(a => {
         if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
 });
+
+// ===== HOME SEARCH WIDGET =====
+(function() {
+    let homeNglStage = null, homeNglComp = null, homeNglStyle = 'cartoon';
+    let homeCache = {}, homeLastSearch = 0;
+
+    function fillSearch(val) {
+        document.getElementById('homeSearchInput').value = val;
+        homeHandleSearch();
+    }
+    window.homeFillSearch = fillSearch;
+
+    function detectType(q) {
+        if (/^AF-[A-Z0-9]+-F\d+$/i.test(q)) return 'alphafold';
+        if (/^[1-9][A-Za-z0-9]{3}$/.test(q)) return 'pdb';
+        if (/^[A-Z][0-9][A-Z0-9]{3}[0-9]$|^[OPQ][0-9][A-Z0-9]{3}[0-9]$/.test(q)) return 'uniprot';
+        if (/^Research:\s*/i.test(q) || q.length > 15) return 'literature';
+        return 'unknown';
+    }
+
+    function showResults(html) {
+        const c = document.getElementById('homeResultsContainer');
+        document.getElementById('homeResultsCard').innerHTML = html;
+        c.classList.add('visible');
+        c.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function showError(msg) { showResults('<div class="error-msg">⚠️ ' + msg + '</div>'); }
+    function loadingHTML() { return '<div class="loading"><div class="spinner"></div> Fetching data...</div>'; }
+
+    window.homeHandleSearch = async function() {
+        const now = Date.now();
+        if (now - homeLastSearch < 300) return;
+        homeLastSearch = now;
+        const q = document.getElementById('homeSearchInput').value.trim();
+        if (!q) return;
+        const type = detectType(q);
+        const cacheKey = 'home:' + type + ':' + q;
+        if (homeCache[cacheKey]) { showResults(homeCache[cacheKey]); return; }
+        showResults(loadingHTML());
+        try {
+            if (type === 'uniprot') await fetchUniprot(q);
+            else if (type === 'pdb') await fetchPDB(q);
+            else if (type === 'alphafold') await fetchAlphaFold(q);
+            else if (type === 'literature') await fetchLiterature(q.replace(/^Research:\s*/i, ''));
+            else showError('Could not detect query type. Try a UniProt ID, PDB ID, AlphaFold ID, or start with "Research:"');
+            const card = document.getElementById('homeResultsCard');
+            if (card) homeCache[cacheKey] = card.innerHTML;
+        } catch (e) { showError('Request failed: ' + e.message); }
+    };
+
+    document.getElementById('homeSearchInput').addEventListener('keydown', e => { if (e.key === 'Enter') homeHandleSearch(); });
+
+    async function fetchUniprot(acc) {
+        const r = await fetch('https://rest.uniprot.org/uniprotkb/' + acc + '.json');
+        if (!r.ok) throw new Error('UniProt ID not found: ' + acc);
+        const d = await r.json();
+        const info = d.uniProtKBCrossReferences || [];
+        const pfam = info.filter(x => x.database === 'Pfam').map(x => x.id).join(', ') || '—';
+        const gene = (d.genes && d.genes[0] && d.genes[0].geneName) ? d.genes[0].geneName.value : '—';
+        const org = (d.organism && d.organism.scientificName) || '—';
+        const len = d.sequence ? d.sequence.length : '—';
+        const fname = d.proteinDescription && d.proteinDescription.recommendedName ? d.proteinDescription.recommendedName.fullName.value : (d.proteinDescription && d.proteinDescription.submissionNames && d.proteinDescription.submissionNames[0] ? d.proteinDescription.submissionNames[0].fullName.value : '—');
+        const func = (d.comments || []).find(c => c.commentType === 'FUNCTION');
+        const funcText = func ? func.texts.map(t => t.value).join(' ') : '—';
+        showResults('<div class="result-header"><span class="badge">UniProt</span><h3>' + fname + '</h3><a href="https://www.uniprot.org/uniprotkb/' + acc + '" target="_blank">View on UniProt ↗</a></div><div class="result-grid"><span class="label">Accession</span><span class="value">' + acc + '</span><span class="label">Gene</span><span class="value">' + gene + '</span><span class="label">Organism</span><span class="value">' + org + '</span><span class="label">Length</span><span class="value">' + len + ' aa</span><span class="label">Domains</span><span class="value">' + pfam + '</span></div><div class="result-desc"><strong>Function:</strong> ' + funcText + '</div>');
+    }
+
+    async function fetchPDB(id) {
+        const idUpper = id.toUpperCase();
+        const r = await fetch('https://data.rcsb.org/rest/v1/core/entry/' + idUpper);
+        if (!r.ok) throw new Error('PDB ID not found: ' + id);
+        const d = await r.json();
+        const struct = d.struct || {};
+        const title = struct.title || '—';
+        const method = (d.exptl || []).map(e => e.method).filter(Boolean).join(', ') || '—';
+        const rcsbRes = d.rcsb_entry_info || {};
+        const resArr = rcsbRes.resolution_combined;
+        const resolution = (Array.isArray(resArr) ? resArr[0] : resArr) || '—';
+        const accInfo = d.rcsb_accession_info || {};
+        const deposDate = accInfo.deposit_date ? accInfo.deposit_date.split('T')[0] : '—';
+        const containerIds = d.rcsb_entry_container_identifiers || {};
+        let organisms = '—';
+        try {
+            const polyIds = containerIds.polymer_entity_ids || ['1'];
+            const polyR = await fetch('https://data.rcsb.org/rest/v1/core/polymer_entity/' + idUpper + '/' + polyIds[0]);
+            if (polyR.ok) { const polyD = await polyR.json(); const srcOrgs = polyD.rcsb_entity_source_organism || []; organisms = [...new Set(srcOrgs.map(o => o.ncbi_scientific_name || o.scientific_name).filter(Boolean))].join(', ') || '—'; }
+        } catch(e) {}
+        const polyCount = (containerIds.polymer_entity_ids || []).length;
+        const chains = polyCount > 0 ? Array.from({length: polyCount}, (_, i) => 'Chain ' + String.fromCharCode(65+i)).join(', ') : '—';
+        showResults('<div class="result-header"><span class="badge">PDB</span><h3>' + idUpper + '</h3><a href="https://www.rcsb.org/structure/' + idUpper + '" target="_blank">View on RCSB ↗</a></div><div class="result-grid"><span class="label">Title</span><span class="value">' + title + '</span><span class="label">Method</span><span class="value">' + method + '</span><span class="label">Resolution</span><span class="value">' + resolution + (resolution !== '—' ? ' Å' : '') + '</span><span class="label">Organism</span><span class="value">' + organisms + '</span><span class="label">Chains</span><span class="value">' + chains + '</span><span class="label">Deposited</span><span class="value">' + deposDate + '</span></div><div id="home-ngl-container"></div><div class="viewer-controls" style="margin-top:8px"><button class="viewer-btn active" onclick="homeSetNGLStyle(\'cartoon\')">Cartoon</button><button class="viewer-btn" onclick="homeSetNGLStyle(\'stick\')">Sticks</button></div>');
+        homeLoadNGL('https://files.rcsb.org/download/' + idUpper + '.pdb');
+    }
+
+    async function fetchAlphaFold(afId) {
+        const r = await fetch('https://alphafold.ebi.ac.uk/api/prediction/' + afId);
+        if (!r.ok) throw new Error('AlphaFold ID not found: ' + afId);
+        const data = await r.json();
+        const d = Array.isArray(data) ? data[0] : data;
+        if (!d) throw new Error('No data returned');
+        const name = d.gene || d.uniprotAccession || afId;
+        const uniprotAcc = d.uniprotAccession || '—';
+        const gene = d.gene || '—';
+        const organism = d.organismScientificName || d.taxonomy || '—';
+        const pdbUrl = d.pdbUrl || '';
+        const afUrl = d.alphafolddbUrl || 'https://alphafold.ebi.ac.uk/entry/' + uniprotAcc;
+        showResults('<div class="result-header"><span class="badge">AlphaFold</span><h3>' + name + '</h3><a href="' + afUrl + '" target="_blank">View on AlphaFold DB ↗</a></div><div class="result-grid"><span class="label">UniProt</span><span class="value">' + uniprotAcc + '</span><span class="label">Gene</span><span class="value">' + gene + '</span><span class="label">Organism</span><span class="value">' + organism + '</span></div><div id="home-ngl-container"></div><div class="viewer-controls" style="margin-top:8px"><button class="viewer-btn active" onclick="homeSetNGLStyle(\'cartoon\')">Cartoon</button><button class="viewer-btn" onclick="homeSetNGLStyle(\'stick\')">Sticks</button></div>');
+        if (pdbUrl) homeLoadNGL(pdbUrl);
+    }
+
+    async function fetchLiterature(query) {
+        try {
+            const sr = await fetch('https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=' + encodeURIComponent(query) + '&retmax=5&retmode=json');
+            if (sr.ok) {
+                const sd = await sr.json();
+                const ids = (sd.esearchresult && sd.esearchresult.idlist) || [];
+                if (ids.length) {
+                    const smr = await fetch('https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=' + ids.join(',') + '&retmode=json');
+                    if (smr.ok) {
+                        const smd = await smr.json();
+                        const results = smd.result || {};
+                        delete results.uids;
+                        let html = '<div class="result-header"><span class="badge">Literature</span><h3>"' + query + '"</h3><a href="https://pubmed.ncbi.nlm.nih.gov/?term=' + encodeURIComponent(query) + '" target="_blank">More results ↗</a></div>';
+                        Object.keys(results).forEach(id => {
+                            const p = results[id];
+                            const title = p.title || 'Untitled';
+                            const authors = (p.authors || []).slice(0, 3).map(a => a.name || '').filter(Boolean).join(', ') + ((p.authors || []).length > 3 ? ' et al.' : '');
+                            const year = p.pubdate ? p.pubdate.split(' ')[0] : '?';
+                            const journal = p.source || '';
+                            const doi = p.elocationid && p.elocationid.startsWith('10.') ? '<a href="https://doi.org/' + p.elocationid + '" target="_blank">DOI ↗</a>' : '<a href="https://pubmed.ncbi.nlm.nih.gov/' + id + '/" target="_blank">PubMed ↗</a>';
+                            html += '<div class="paper"><h4><a href="https://pubmed.ncbi.nlm.nih.gov/' + id + '/" target="_blank">' + title + '</a></h4><div class="meta">' + authors + ' · ' + year + ' · ' + journal + ' · ' + doi + '</div></div>';
+                        });
+                        showResults(html);
+                        return;
+                    }
+                }
+            }
+        } catch (e) { console.warn('PubMed failed:', e); }
+        try {
+            const cr = await fetch('https://api.crossref.org/works?query=' + encodeURIComponent(query) + '&rows=5&select=title,author,published-print,DOI,container-title');
+            if (cr.ok) {
+                const cd = await cr.json();
+                const items = cd.message && cd.message.items ? cd.message.items : [];
+                if (items.length) {
+                    let html = '<div class="result-header"><span class="badge">Literature</span><h3>"' + query + '"</h3><a href="https://search.crossref.org/search/works?q=' + encodeURIComponent(query) + '" target="_blank">More results ↗</a></div>';
+                    items.forEach(p => {
+                        const title = (p.title && p.title[0]) || 'Untitled';
+                        const authors = (p.author || []).slice(0, 3).map(a => (a.given||'') + ' ' + (a.family||'')).join(', ') + (p.author && p.author.length > 3 ? ' et al.' : '');
+                        const year = (p['published-print'] && p['published-print']['date-parts'] && p['published-print']['date-parts'][0] && p['published-print']['date-parts'][0][0]) || '?';
+                        const journal = (p['container-title'] && p['container-title'][0]) || '';
+                        const doi = p.DOI ? '<a href="https://doi.org/' + p.DOI + '" target="_blank">DOI ↗</a>' : '';
+                        html += '<div class="paper"><h4>' + title + '</h4><div class="meta">' + authors + ' · ' + year + ' · ' + journal + ' ' + (doi ? '· ' + doi : '') + '</div></div>';
+                    });
+                    showResults(html);
+                    return;
+                }
+            }
+        } catch (e) { console.warn('CrossRef failed:', e); }
+        try {
+            const r = await fetch('https://api.semanticscholar.org/graph/v1/paper/search?query=' + encodeURIComponent(query) + '&limit=5&fields=title,authors,year,journal,citationCount,externalIds');
+            if (r.ok) {
+                const d = await r.json();
+                const papers = d.data || [];
+                if (papers.length) {
+                    let html = '<div class="result-header"><span class="badge">Literature</span><h3>"' + query + '"</h3><a href="https://www.semanticscholar.org/search?q=' + encodeURIComponent(query) + '" target="_blank">More results ↗</a></div>';
+                    papers.forEach(p => {
+                        const authors = (p.authors || []).slice(0, 3).map(a => a.name).join(', ') + ((p.authors || []).length > 3 ? ' et al.' : '');
+                        const doi = (p.externalIds && p.externalIds.DOI) ? '<a href="https://doi.org/' + p.externalIds.DOI + '" target="_blank">DOI ↗</a>' : '';
+                        html += '<div class="paper"><h4><a href="https://www.semanticscholar.com/paper/' + p.paperId + '" target="_blank">' + (p.title || 'Untitled') + '</a></h4><div class="meta">' + authors + ' · ' + (p.year || '?') + ' · ' + (p.citationCount || 0) + ' citations ' + (doi ? '· ' + doi : '') + '</div></div>';
+                    });
+                    showResults(html);
+                    return;
+                }
+            }
+        } catch (e) { console.warn('Semantic Scholar failed:', e); }
+        showError('No papers found for this query.');
+    }
+
+    function homeLoadNGL(url) {
+        const container = document.getElementById('home-ngl-container');
+        if (!container) return;
+        if (homeNglStage) { try { homeNglStage.removeAllComponents(); } catch(e) {} homeNglStage = null; homeNglComp = null; }
+        setTimeout(() => {
+            const c = document.getElementById('home-ngl-container');
+            if (!c) return;
+            homeNglStage = new NGL.Stage(c, { backgroundColor: '#0a0e17' });
+            homeNglStage.loadFile(url, { firstModelOnly: true }).then(comp => {
+                homeNglComp = comp;
+                homeSetNGLStyle(homeNglStyle);
+                homeNglStage.autoView();
+            }).catch(e => console.warn('NGL load failed:', e));
+        }, 100);
+    }
+
+    window.homeSetNGLStyle = function(style) {
+        homeNglStyle = style;
+        document.querySelectorAll('#homeResultsContainer .viewer-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('#homeResultsContainer .viewer-btn').forEach(b => { if (b.textContent.toLowerCase().includes(style)) b.classList.add('active'); });
+        if (homeNglComp) {
+            homeNglComp.removeAllRepresentations();
+            if (style === 'stick') {
+                homeNglComp.addRepresentation('ball+stick', { sele: 'polymer', colorScheme: 'chainname' });
+                homeNglComp.addRepresentation('ball+stick', { sele: 'ligand', color: '#FF6B35' });
+            } else {
+                homeNglComp.addRepresentation('cartoon', { colorScheme: 'chainname' });
+            }
+        }
+    };
+})();
+
 </script>
 </body>
 </html>
