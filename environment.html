@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agentic Bio — Tool Environment</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/ngl@latest/dist/ngl.min.js"></script>
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg: #060a10; --bg2: #0c1220;
+            --accent-orange: #FF6B35; --accent-teal: #00D4AA;
+            --text: #e8edf5; --text2: #8899b0; --text3: #556677;
+            --border: rgba(255,255,255,0.06);
+            --glass: rgba(255,255,255,0.04);
+            --glass-border: rgba(255,255,255,0.08);
+            --glass-bg: rgba(255,255,255,0.06);
+            --glass-bg-hover: rgba(255,255,255,0.10);
+            --glass-blur: 20px;
+            --glass-border-hover: rgba(255,255,255,0.18);
+            --glass-shadow: 0 8px 32px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.06);
+            --glass-shadow-hover: 0 12px 48px rgba(0,0,0,0.4), 0 0 40px rgba(0,212,170,0.06), inset 0 1px 0 rgba(255,255,255,0.1);
+            --glass-radius: 20px;
+        }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg); color: var(--text);
+            line-height: 1.6; overflow-x: hidden;
+        }
+        h1, h2, h3 { font-family: 'Space Grotesk', sans-serif; }
+
+        body::after {
+            content: ''; position: fixed; inset: 0; z-index: 9999;
+            pointer-events: none; opacity: 0.03;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+            background-repeat: repeat; background-size: 256px;
+        }
+
+        /* Parallax blobs */
+        .parallax-container { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+        .blob { position: absolute; border-radius: 50%; filter: blur(80px); will-change: transform; opacity: 0.5; }
+        .blob-1 { width: 600px; height: 600px; top: -10%; left: -5%; background: radial-gradient(circle, rgba(0,212,170,0.25) 0%, transparent 70%); animation: bf1 20s ease-in-out infinite; }
+        .blob-2 { width: 500px; height: 500px; top: 30%; right: -10%; background: radial-gradient(circle, rgba(255,107,53,0.2) 0%, transparent 70%); animation: bf2 25s ease-in-out infinite; }
+        .blob-3 { width: 450px; height: 450px; top: 55%; left: 20%; background: radial-gradient(circle, rgba(120,80,220,0.2) 0%, transparent 70%); animation: bf3 22s ease-in-out infinite; }
+        .blob-4 { width: 500px; height: 500px; bottom: -5%; right: 15%; background: radial-gradient(circle, rgba(0,160,233,0.2) 0%, transparent 70%); animation: bf4 28s ease-in-out infinite; }
+        @keyframes bf1 { 0%,100%{transform:translate(0,0) scale(1)} 33%{transform:translate(60px,40px) scale(1.1)} 66%{transform:translate(-30px,80px) scale(.95)} }
+        @keyframes bf2 { 0%,100%{transform:translate(0,0) scale(1)} 33%{transform:translate(-50px,60px) scale(1.05)} 66%{transform:translate(40px,-30px) scale(.9)} }
+        @keyframes bf3 { 0%,100%{transform:translate(0,0) scale(1)} 33%{transform:translate(40px,-50px) scale(1.08)} 66%{transform:translate(-60px,30px) scale(.95)} }
+        @keyframes bf4 { 0%,100%{transform:translate(0,0) scale(1)} 33%{transform:translate(-40px,-40px) scale(1.05)} 66%{transform:translate(50px,20px) scale(.92)} }
+
+        /* Particles */
+        .particles { position: fixed; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
+        .particle { position: absolute; width: 3px; height: 3px; background: var(--accent-teal); border-radius: 50%; opacity: 0; animation: pFloat linear infinite; }
+        @keyframes pFloat {
+            0% { opacity: 0; transform: translateY(100vh) scale(0); }
+            10% { opacity: 0.6; }
+            90% { opacity: 0.6; }
+            100% { opacity: 0; transform: translateY(-10vh) scale(1); }
+        }
+
+        .content { position: relative; z-index: 2; min-height: 100vh; }
+
+        /* Nav */
+        nav {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 16px 32px;
+            background: rgba(6,10,16,0.7); backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--glass-border);
+        }
+        nav .logo { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 1.1rem; color: var(--accent-teal); text-decoration: none; }
+        nav .logo span { color: var(--text); font-weight: 400; }
+        nav .nav-links { display: flex; gap: 24px; align-items: center; }
+        nav .nav-links a {
+            color: var(--text2); text-decoration: none; font-size: 0.9rem; font-weight: 500;
+            transition: color 0.3s;
+        }
+        nav .nav-links a:hover { color: var(--text); }
+        nav .nav-links a.active { color: var(--accent-teal); }
+
+        /* Hero / Search */
+        .search-section {
+            padding: 140px 24px 60px;
+            display: flex; flex-direction: column; align-items: center;
+        }
+        .search-section h1 {
+            font-size: clamp(1.8rem, 4vw, 2.8rem); font-weight: 700;
+            margin-bottom: 8px; text-align: center;
+        }
+        .search-section h1 span { color: var(--accent-teal); }
+        .search-section p.subtitle {
+            color: var(--text2); font-size: 1.05rem; margin-bottom: 32px; text-align: center;
+        }
+
+        .search-container {
+            width: 100%; max-width: 720px; position: relative;
+        }
+        .search-box {
+            display: flex; align-items: center; gap: 12px;
+            background: var(--glass-bg); border: 1px solid var(--glass-border);
+            border-radius: 16px; padding: 16px 20px;
+            backdrop-filter: blur(var(--glass-blur));
+            box-shadow: var(--glass-shadow);
+            transition: all 0.3s;
+        }
+        .search-box:focus-within {
+            border-color: var(--accent-teal);
+            box-shadow: var(--glass-shadow-hover), 0 0 0 3px rgba(0,212,170,0.1);
+        }
+        .search-box .icon { font-size: 1.3rem; opacity: 0.5; }
+        .search-box input {
+            flex: 1; background: none; border: none; outline: none;
+            color: var(--text); font-size: 1.05rem; font-family: 'Inter', sans-serif;
+        }
+        .search-box input::placeholder { color: var(--text3); }
+        .search-box button {
+            background: linear-gradient(135deg, var(--accent-teal), #00b894);
+            color: #060a10; border: none; padding: 10px 24px;
+            border-radius: 10px; font-weight: 600; font-size: 0.95rem;
+            cursor: pointer; transition: all 0.3s; font-family: 'Inter', sans-serif;
+        }
+        .search-box button:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(0,212,170,0.3); }
+
+        .chips {
+            display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; justify-content: center;
+        }
+        .chip {
+            background: var(--glass-bg); border: 1px solid var(--glass-border);
+            border-radius: 20px; padding: 6px 14px;
+            font-size: 0.8rem; color: var(--text2); cursor: pointer;
+            transition: all 0.3s; backdrop-filter: blur(10px);
+        }
+        .chip:hover { border-color: var(--accent-teal); color: var(--accent-teal); background: rgba(0,212,170,0.08); }
+        .chip .label { opacity: 0.5; margin-right: 4px; }
+
+        /* Results */
+        .results-container {
+            width: 100%; max-width: 720px; margin: 24px auto 0;
+            overflow: hidden; transition: max-height 0.5s ease, opacity 0.4s;
+            max-height: 0; opacity: 0;
+        }
+        .results-container.visible { max-height: 2000px; opacity: 1; }
+        .results-card {
+            background: var(--glass-bg); border: 1px solid var(--glass-border);
+            border-radius: var(--glass-radius); padding: 24px;
+            backdrop-filter: blur(var(--glass-blur));
+            box-shadow: var(--glass-shadow);
+        }
+
+        .loading {
+            display: flex; align-items: center; gap: 12px; color: var(--text2);
+            font-size: 0.95rem;
+        }
+        .spinner {
+            width: 20px; height: 20px; border: 2px solid var(--glass-border);
+            border-top-color: var(--accent-teal); border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .error-msg { color: #ff6b6b; text-align: center; padding: 20px; }
+
+        /* Result sections */
+        .result-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+        .result-header .badge {
+            background: rgba(0,212,170,0.15); color: var(--accent-teal);
+            padding: 4px 12px; border-radius: 8px; font-size: 0.75rem; font-weight: 600;
+            text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .result-header h3 { font-size: 1.1rem; font-weight: 600; }
+        .result-header a { color: var(--accent-teal); text-decoration: none; font-size: 0.85rem; }
+        .result-header a:hover { text-decoration: underline; }
+
+        .result-grid { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; font-size: 0.9rem; }
+        .result-grid .label { color: var(--text3); font-weight: 500; white-space: nowrap; }
+        .result-grid .value { color: var(--text); }
+        .result-grid .value a { color: var(--accent-teal); text-decoration: none; }
+        .result-grid .value a:hover { text-decoration: underline; }
+
+        .result-desc { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); color: var(--text2); font-size: 0.9rem; line-height: 1.7; }
+
+        /* NGL viewer */
+        #ngl-container { width: 100%; height: 400px; border-radius: 12px; overflow: hidden; margin-top: 16px; background: rgba(0,0,0,0.3); border: 1px solid var(--glass-border); }
+        .viewer-controls { display: flex; gap: 8px; margin-top: 8px; justify-content: center; }
+        .viewer-btn { padding: 6px 18px; border: 1px solid var(--glass-border); border-radius: 8px; background: rgba(255,255,255,0.05); color: var(--text2); cursor: pointer; font-size: 0.85rem; transition: all 0.2s; backdrop-filter: blur(8px); }
+        .viewer-btn:hover { background: rgba(255,255,255,0.1); color: var(--text); }
+        .viewer-btn.active { background: rgba(0,212,170,0.2); border-color: var(--accent-teal); color: var(--accent-teal); }
+
+        /* Paper cards */
+        .paper { padding: 16px 0; border-bottom: 1px solid var(--border); }
+        .paper:last-child { border-bottom: none; }
+        .paper h4 { font-size: 0.95rem; font-weight: 600; margin-bottom: 4px; line-height: 1.4; }
+        .paper h4 a { color: var(--text); text-decoration: none; }
+        .paper h4 a:hover { color: var(--accent-teal); }
+        .paper .meta { color: var(--text3); font-size: 0.8rem; margin-bottom: 6px; }
+        .paper .abstract { color: var(--text2); font-size: 0.85rem; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+        /* Tool cards */
+        .cards-section { padding: 40px 24px 80px; max-width: 1100px; margin: 0 auto; }
+        .cards-section h2 { text-align: center; font-size: 1.5rem; font-weight: 600; margin-bottom: 8px; }
+        .cards-section .sub { text-align: center; color: var(--text2); margin-bottom: 40px; font-size: 0.95rem; }
+        .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+        .tool-card {
+            background: var(--glass-bg); border: 1px solid var(--glass-border);
+            border-radius: var(--glass-radius); padding: 32px;
+            backdrop-filter: blur(var(--glass-blur));
+            box-shadow: var(--glass-shadow);
+            transition: all 0.4s;
+        }
+        .tool-card:hover {
+            border-color: var(--glass-border-hover);
+            background: var(--glass-bg-hover);
+            box-shadow: var(--glass-shadow-hover);
+            transform: translateY(-4px);
+        }
+        .tool-card .card-icon { font-size: 2.2rem; margin-bottom: 16px; }
+        .tool-card h3 { font-size: 1.15rem; font-weight: 600; margin-bottom: 8px; }
+        .tool-card .card-desc { color: var(--text2); font-size: 0.9rem; margin-bottom: 20px; line-height: 1.6; }
+        .tool-card ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+        .tool-card li {
+            font-size: 0.85rem; color: var(--text2); padding: 8px 12px;
+            background: rgba(255,255,255,0.02); border-radius: 8px;
+            border-left: 2px solid var(--accent-teal);
+        }
+        .tool-card li strong { color: var(--text); font-weight: 500; }
+
+        @media (max-width: 640px) {
+            nav { padding: 12px 16px; }
+            .search-section { padding: 120px 16px 40px; }
+            .cards-grid { grid-template-columns: 1fr; }
+            #ngl-container { height: 300px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="parallax-container">
+        <div class="blob blob-1"></div><div class="blob blob-2"></div>
+        <div class="blob blob-3"></div><div class="blob blob-4"></div>
+    </div>
+    <div class="particles" id="particles"></div>
+
+    <div class="content">
+        <nav>
+            <a href="index.html" class="logo">Agentic<span>Bio</span></a>
+            <div class="nav-links">
+                <a href="index.html">Home</a>
+                <a href="demo.html">Demo</a>
+                <a href="environment.html" class="active">Environment</a>
+            </div>
+        </nav>
+
+        <section class="search-section">
+            <h1>Research <span>Environment</span></h1>
+            <p class="subtitle">One search bar. Every biological database.</p>
+
+            <div class="search-container">
+                <div class="search-box">
+                    <span class="icon">🔍</span>
+                    <input type="text" id="searchInput" placeholder="Search UniProt ID, PDB ID, AlphaFold DB, or ask a research question..." autocomplete="off">
+                    <button onclick="handleSearch()">Search</button>
+                </div>
+                <div class="chips">
+                    <span class="chip" onclick="fillSearch('P63165')"><span class="label">UniProt</span> P63165</span>
+                    <span class="chip" onclick="fillSearch('2LGV')"><span class="label">PDB</span> 2LGV</span>
+                    <span class="chip" onclick="fillSearch('AF-Q15843-F1')"><span class="label">AlphaFold</span> AF-Q15843-F1</span>
+                    <span class="chip" onclick="fillSearch('Research: RBX1 binder design')"><span class="label">Literature</span> RBX1 binder design</span>
+                    <span class="chip" onclick="fillSearch('Research: CRISPR screen T cell exhaustion')"><span class="label">Literature</span> CRISPR screen T cell exhaustion</span>
+                </div>
+            </div>
+
+            <div class="results-container" id="resultsContainer">
+                <div class="results-card" id="resultsCard"></div>
+            </div>
+        </section>
+
+        <section class="cards-section">
+            <h2>Available Tools</h2>
+            <p class="sub">Integrated databases, literature search, and computational pipelines</p>
+            <div class="cards-grid">
+                <div class="tool-card">
+                    <div class="card-icon">🗄️</div>
+                    <h3>Biological Databases</h3>
+                    <p class="card-desc">Query protein structures, sequences, and annotations from public databases</p>
+                    <ul>
+                        <li><strong>UniProt</strong> — Protein sequences, function, domains</li>
+                        <li><strong>RCSB PDB</strong> — 3D structures, experimental methods</li>
+                        <li><strong>AlphaFold DB</strong> — Predicted structures with pLDDT</li>
+                    </ul>
+                </div>
+                <div class="tool-card">
+                    <div class="card-icon">📚</div>
+                    <h3>Literature & Knowledge</h3>
+                    <p class="card-desc">Search papers, get research summaries, track current findings</p>
+                    <ul>
+                        <li><strong>Semantic Scholar</strong> — Paper search with citations</li>
+                        <li><strong>Research summaries</strong> with DOI links</li>
+                        <li><strong>Current research status</strong> on any topic</li>
+                    </ul>
+                </div>
+                <div class="tool-card">
+                    <div class="card-icon">⚙️</div>
+                    <h3>Analysis Pipeline</h3>
+                    <p class="card-desc">Run computational biology tools directly in the browser</p>
+                    <ul>
+                        <li><strong>Protein structure analysis</strong> (BioPython)</li>
+                        <li><strong>Sequence alignment</strong> & conservation</li>
+                        <li><strong>Interface residue</strong> mapping</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+    // Particles
+    (function() {
+        const c = document.getElementById('particles');
+        for (let i = 0; i < 30; i++) {
+            const p = document.createElement('div');
+            p.className = 'particle';
+            p.style.left = Math.random() * 100 + '%';
+            p.style.animationDuration = (15 + Math.random() * 25) + 's';
+            p.style.animationDelay = Math.random() * 20 + 's';
+            p.style.width = p.style.height = (2 + Math.random() * 3) + 'px';
+            c.appendChild(p);
+        }
+    })();
+
+    let nglStage = null;
+    let searchCache = {};  // query → html string
+    let lastSearchTime = 0;
+
+    function fillSearch(val) {
+        document.getElementById('searchInput').value = val;
+        handleSearch();
+    }
+
+    function detectType(q) {
+        if (/^AF-[A-Z0-9]+-F\d+$/i.test(q)) return 'alphafold';
+        if (/^[1-9][A-Za-z0-9]{3}$/.test(q)) return 'pdb';
+        if (/^[A-Z][0-9][A-Z0-9]{3}[0-9]$|^[OPQ][0-9][A-Z0-9]{3}[0-9]$/.test(q)) return 'uniprot';
+        if (/^Research:\s*/i.test(q) || q.length > 15) return 'literature';
+        return 'unknown';
+    }
+
+    function showResults(html) {
+        const c = document.getElementById('resultsContainer');
+        document.getElementById('resultsCard').innerHTML = html;
+        c.classList.add('visible');
+        c.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function showError(msg) {
+        showResults(`<div class="error-msg">⚠️ ${msg}</div>`);
+    }
+
+    function loadingHTML() {
+        return '<div class="loading"><div class="spinner"></div> Fetching data...</div>';
+    }
+
+    async function handleSearch() {
+        // Debounce: ignore rapid clicks within 300ms
+        const now = Date.now();
+        if (now - lastSearchTime < 300) return;
+        lastSearchTime = now;
+
+        const q = document.getElementById('searchInput').value.trim();
+        if (!q) return;
+
+        const type = detectType(q);
+        const cacheKey = `${type}:${q}`;
+
+        // Return cached result if available
+        if (searchCache[cacheKey]) {
+            showResults(searchCache[cacheKey]);
+            return;
+        }
+
+        showResults(loadingHTML());
+
+        try {
+            let resultHTML = '';
+            if (type === 'uniprot') await fetchUniprot(q);
+            else if (type === 'pdb') await fetchPDB(q);
+            else if (type === 'alphafold') await fetchAlphaFold(q);
+            else if (type === 'literature') await fetchLiterature(q.replace(/^Research:\s*/i, ''));
+            else showError('Could not detect query type. Try a UniProt ID, PDB ID, AlphaFold ID, or start with "Research:"');
+
+            // Cache the rendered result
+            const card = document.getElementById('resultsCard');
+            if (card) searchCache[cacheKey] = card.innerHTML;
+        } catch (e) {
+            showError('Request failed: ' + e.message);
+        }
+    }
+
+    document.getElementById('searchInput').addEventListener('keydown', e => { if (e.key === 'Enter') handleSearch(); });
+
+    // UniProt
+    async function fetchUniprot(acc) {
+        const r = await fetch(`https://rest.uniprot.org/uniprotkb/${acc}.json`);
+        if (!r.ok) throw new Error(`UniProt ID not found: ${acc}`);
+        const d = await r.json();
+        const info = d.uniProtKBCrossReferences || [];
+        const pfam = info.filter(x => x.database === 'Pfam').map(x => x.id).join(', ') || '—';
+        const gene = (d.genes && d.genes[0] && d.genes[0].geneName) ? d.genes[0].geneName.value : '—';
+        const org = (d.organism && d.organism.scientificName) || '—';
+        const len = d.sequence ? d.sequence.length : '—';
+        const fname = d.proteinDescription && d.proteinDescription.recommendedName ? d.proteinDescription.recommendedName.fullName.value : (d.proteinDescription && d.proteinDescription.submissionNames && d.proteinDescription.submissionNames[0] ? d.proteinDescription.submissionNames[0].fullName.value : '—');
+        const func = (d.comments || []).find(c => c.commentType === 'FUNCTION');
+        const funcText = func ? func.texts.map(t => t.value).join(' ') : '—';
+
+        showResults(`
+            <div class="result-header">
+                <span class="badge">UniProt</span>
+                <h3>${fname}</h3>
+                <a href="https://www.uniprot.org/uniprotkb/${acc}" target="_blank">View on UniProt ↗</a>
+            </div>
+            <div class="result-grid">
+                <span class="label">Accession</span><span class="value">${acc}</span>
+                <span class="label">Gene</span><span class="value">${gene}</span>
+                <span class="label">Organism</span><span class="value">${org}</span>
+                <span class="label">Length</span><span class="value">${len} aa</span>
+                <span class="label">Domains</span><span class="value">${pfam}</span>
+            </div>
+            <div class="result-desc"><strong>Function:</strong> ${funcText}</div>
+        `);
+    }
+
+    // PDB
+    async function fetchPDB(id) {
+        const idUpper = id.toUpperCase();
+        const r = await fetch(`https://data.rcsb.org/rest/v1/core/entry/${idUpper}`);
+        if (!r.ok) throw new Error(`PDB ID not found: ${id}`);
+        const d = await r.json();
+        const struct = d.struct || {};
+        const title = struct.title || '—';
+        const method = (d.exptl || []).map(e => e.method).filter(Boolean).join(', ') || '—';
+        const rcsbRes = d.rcsb_entry_info || {};
+        const resArr = rcsbRes.resolution_combined;
+        const resolution = (Array.isArray(resArr) ? resArr[0] : resArr) || (d.reflns && d.reflns.diffrn_resolution_high) || '—';
+        const accInfo = d.rcsb_accession_info || {};
+        const deposDate = accInfo.deposit_date ? accInfo.deposit_date.split('T')[0] : '—';
+        const containerIds = d.rcsb_entry_container_identifiers || {};
+
+        // Get organism from polymer_entity endpoint
+        let organisms = '—';
+        try {
+            const polyIds = containerIds.polymer_entity_ids || ['1'];
+            const polyR = await fetch(`https://data.rcsb.org/rest/v1/core/polymer_entity/${idUpper}/${polyIds[0]}`);
+            if (polyR.ok) {
+                const polyD = await polyR.json();
+                const srcOrgs = polyD.rcsb_entity_source_organism || [];
+                organisms = [...new Set(srcOrgs.map(o => o.ncbi_scientific_name || o.scientific_name).filter(Boolean))].join(', ') || '—';
+            }
+        } catch(e) {}
+
+        // Chains from container identifiers
+        const polyCount = (containerIds.polymer_entity_ids || []).length;
+        const chains = polyCount > 0 ? Array.from({length: polyCount}, (_, i) => 'Chain ' + String.fromCharCode(65+i)).join(', ') : '—';
+
+        // Ligands
+        let ligands = '—';
+        try {
+            const chemR = await fetch(`https://data.rcsb.org/rest/v1/core/chemcomp?entries=${idUpper}`);
+            if (chemR.ok) {
+                const chemD = await chemR.json();
+                const chemIds = Object.keys(chemD).filter(k => k.length <= 3);
+                if (chemIds.length) ligands = chemIds.join(', ');
+            }
+        } catch(e) {}
+
+        showResults(`
+            <div class="result-header">
+                <span class="badge">PDB</span>
+                <h3>${idUpper}</h3>
+                <a href="https://www.rcsb.org/structure/${idUpper}" target="_blank">View on RCSB ↗</a>
+            </div>
+            <div class="result-grid">
+                <span class="label">Title</span><span class="value">${title}</span>
+                <span class="label">Method</span><span class="value">${method}</span>
+                <span class="label">Resolution</span><span class="value">${resolution}${resolution !== '—' ? ' Å' : ''}</span>
+                <span class="label">Organism</span><span class="value">${organisms}</span>
+                <span class="label">Chains</span><span class="value">${chains}</span>
+                <span class="label">Ligands</span><span class="value">${ligands}</span>
+                <span class="label">Deposited</span><span class="value">${deposDate}</span>
+            </div>
+            <div id="ngl-container"></div>
+            <div class="viewer-controls">
+                <button class="viewer-btn active" onclick="setNGLStyle('cartoon')">Cartoon</button>
+                <button class="viewer-btn" onclick="setNGLStyle('stick')">Sticks</button>
+            </div>
+        `);
+        loadNGL(`https://files.rcsb.org/download/${idUpper}.pdb`);
+    }
+
+    // AlphaFold
+    async function fetchAlphaFold(afId) {
+        const r = await fetch(`https://alphafold.ebi.ac.uk/api/prediction/${afId}`);
+        if (!r.ok) throw new Error(`AlphaFold ID not found: ${afId}`);
+        const data = await r.json();
+        const d = Array.isArray(data) ? data[0] : data;
+        if (!d) throw new Error('No data returned');
+        const name = d.gene || d.uniprotAccession || afId;
+        const uniprotAcc = d.uniprotAccession || '—';
+        const gene = d.gene || '—';
+        const organism = d.organismScientificName || d.taxonomy || '—';
+        const pdbUrl = d.pdbUrl || '';
+        const afUrl = d.alphafolddbUrl || `https://alphafold.ebi.ac.uk/entry/${uniprotAcc}`;
+
+        showResults(`
+            <div class="result-header">
+                <span class="badge">AlphaFold</span>
+                <h3>${name}</h3>
+                <a href="${afUrl}" target="_blank">View on AlphaFold DB ↗</a>
+            </div>
+            <div class="result-grid">
+                <span class="label">UniProt</span><span class="value">${uniprotAcc}</span>
+                <span class="label">Gene</span><span class="value">${gene}</span>
+                <span class="label">Organism</span><span class="value">${organism}</span>
+            </div>
+            <div id="ngl-container"></div>
+            <div class="viewer-controls">
+                <button class="viewer-btn active" onclick="setNGLStyle('cartoon')">Cartoon</button>
+                <button class="viewer-btn" onclick="setNGLStyle('stick')">Sticks</button>
+            </div>
+        `);
+        if (pdbUrl) loadNGL(pdbUrl);
+    }
+
+    // Literature
+    async function fetchLiterature(query) {
+        // Try PubMed first (most reliable, no rate limits)
+        try {
+            const sr = await fetch(`https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=${encodeURIComponent(query)}&retmax=5&retmode=json`);
+            if (sr.ok) {
+                const sd = await sr.json();
+                const ids = (sd.esearchresult && sd.esearchresult.idlist) || [];
+                if (ids.length) {
+                    const smr = await fetch(`https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=${ids.join(',')}&retmode=json`);
+                    if (smr.ok) {
+                        const smd = await smr.json();
+                        const results = smd.result || {};
+                        delete results.uids;
+                        const pmids = Object.keys(results);
+                        let html = `<div class="result-header"><span class="badge">Literature</span><h3>"${query}"</h3><a href="https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(query)}" target="_blank">More results ↗</a></div>`;
+                        pmids.forEach(id => {
+                            const p = results[id];
+                            const title = p.title || 'Untitled';
+                            const authors = (p.authors || []).slice(0, 3).map(a => a.name || '').filter(Boolean).join(', ') + ((p.authors || []).length > 3 ? ' et al.' : '');
+                            const year = p.pubdate ? p.pubdate.split(' ')[0] : '?';
+                            const journal = p.source || '';
+                            const doi = p.elocationid && p.elocationid.startsWith('10.') ? `<a href="https://doi.org/${p.elocationid}" target="_blank">DOI ↗</a>` : `<a href="https://pubmed.ncbi.nlm.nih.gov/${id}/" target="_blank">PubMed ↗</a>`;
+                            html += `<div class="paper"><h4><a href="https://pubmed.ncbi.nlm.nih.gov/${id}/" target="_blank">${title}</a></h4><div class="meta">${authors} · ${year} · ${journal} · ${doi}</div></div>`;
+                        });
+                        showResults(html);
+                        return;
+                    }
+                }
+            }
+        } catch (e) { console.warn('PubMed failed:', e); }
+
+        // Fallback: CrossRef
+        try {
+            const cr = await fetch(`https://api.crossref.org/works?query=${encodeURIComponent(query)}&rows=5&select=title,author,published-print,DOI,container-title`);
+            if (cr.ok) {
+                const cd = await cr.json();
+                const items = cd.message && cd.message.items ? cd.message.items : [];
+                if (items.length) {
+                    let html = `<div class="result-header"><span class="badge">Literature</span><h3>"${query}"</h3><a href="https://search.crossref.org/search/works?q=${encodeURIComponent(query)}" target="_blank">More results ↗</a></div>`;
+                    items.forEach(p => {
+                        const title = (p.title && p.title[0]) || 'Untitled';
+                        const authors = (p.author || []).slice(0, 3).map(a => (a.given||'') + ' ' + (a.family||'')).join(', ') + (p.author && p.author.length > 3 ? ' et al.' : '');
+                        const year = (p['published-print'] && p['published-print']['date-parts'] && p['published-print']['date-parts'][0] && p['published-print']['date-parts'][0][0]) || '?';
+                        const journal = (p['container-title'] && p['container-title'][0]) || '';
+                        const doi = p.DOI ? `<a href="https://doi.org/${p.DOI}" target="_blank">DOI ↗</a>` : '';
+                        html += `<div class="paper"><h4>${title}</h4><div class="meta">${authors} · ${year} · ${journal} ${doi ? '· ' + doi : ''}</div></div>`;
+                    });
+                    showResults(html);
+                    return;
+                }
+            }
+        } catch (e) { console.warn('CrossRef failed:', e); }
+
+        // Fallback: Semantic Scholar (rate-limited, last resort)
+        try {
+            const r = await fetch(`https://api.semanticscholar.org/graph/v1/paper/search?query=${encodeURIComponent(query)}&limit=5&fields=title,authors,year,journal,citationCount,externalIds`);
+            if (r.ok) {
+                const d = await r.json();
+                const papers = d.data || [];
+                if (papers.length) {
+                    let html = `<div class="result-header"><span class="badge">Literature</span><h3>"${query}"</h3><a href="https://www.semanticscholar.org/search?q=${encodeURIComponent(query)}" target="_blank">More results ↗</a></div>`;
+                    papers.forEach(p => {
+                        const authors = (p.authors || []).slice(0, 3).map(a => a.name).join(', ') + ((p.authors || []).length > 3 ? ' et al.' : '');
+                        const doi = (p.externalIds && p.externalIds.DOI) ? `<a href="https://doi.org/${p.externalIds.DOI}" target="_blank">DOI ↗</a>` : '';
+                        html += `<div class="paper"><h4><a href="https://www.semanticscholar.com/paper/${p.paperId}" target="_blank">${p.title || 'Untitled'}</a></h4><div class="meta">${authors} · ${p.year || '?'} · ${p.citationCount || 0} citations ${doi ? '· ' + doi : ''}</div></div>`;
+                    });
+                    showResults(html);
+                    return;
+                }
+            }
+        } catch (e) { console.warn('Semantic Scholar failed:', e); }
+
+        showError('No papers found for this query.');
+    }
+
+
+    // NGL Viewer
+    let nglComp = null;
+    let nglCurrentStyle = 'cartoon';
+
+    function setNGLStyle(style) {
+        nglCurrentStyle = style;
+        document.querySelectorAll('.viewer-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.viewer-btn').forEach(b => { if (b.textContent.toLowerCase().includes(style)) b.classList.add('active'); });
+        if (nglComp) {
+            nglComp.removeAllRepresentations();
+            if (style === 'stick') {
+                nglComp.addRepresentation('ball+stick', { sele: 'polymer', colorScheme: 'chainname' });
+                nglComp.addRepresentation('ball+stick', { sele: 'ligand', color: '#FF6B35' });
+            } else {
+                nglComp.addRepresentation('cartoon', { colorScheme: 'chainname' });
+            }
+        }
+    }
+
+    function loadNGL(url) {
+        const container = document.getElementById('ngl-container');
+        if (!container) return;
+        if (nglStage) { try { nglStage.removeAllComponents(); } catch(e) {} nglStage = null; nglComp = null; }
+        setTimeout(() => {
+            const c = document.getElementById('ngl-container');
+            if (!c) return;
+            nglStage = new NGL.Stage(c, { backgroundColor: '#0a0e17' });
+            nglStage.loadFile(url, { firstModelOnly: true }).then(comp => {
+                nglComp = comp;
+                setNGLStyle(nglCurrentStyle);
+                nglStage.autoView();
+            }).catch(e => console.warn('NGL load failed:', e));
+        }, 100);
+    }
+    </script>
+</body>
+</html>

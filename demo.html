@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agentic Bio — Protein Design Platform</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#060a10;--bg2:#0c1220;--bg3:#111827;--bg4:#1a2236;
+  --border:#1e2d4a;--text:#e8edf5;--text2:#8899b0;--text3:#556677;
+  --accent:#00D4AA;--accent2:#00a0e9;--green:#22c55e;--yellow:#eab308;
+  --orange:#FF6B35;
+  --user-bg:#1e3a5f;--ai-bg:transparent;
+  --radius:12px;
+  --glass-bg:rgba(255,255,255,0.06);
+  --glass-bg-hover:rgba(255,255,255,0.10);
+  --glass-border:rgba(255,255,255,0.08);
+  --glass-border-hover:rgba(255,255,255,0.18);
+  --glass-blur:20px;
+  --glass-blur-hover:28px;
+  --glass-shadow:0 8px 32px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.06);
+  --glass-shadow-hover:0 12px 48px rgba(0,0,0,0.4), 0 0 40px rgba(0,212,170,0.06), inset 0 1px 0 rgba(255,255,255,0.1);
+  --glass-radius:16px;
+}
+html,body{height:100%;font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);overflow:hidden}
+
+/* Noise grain overlay */
+body::after {
+    content:''; position:fixed; inset:0; z-index:9999;
+    pointer-events:none; opacity:0.03;
+    background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    background-repeat:repeat; background-size:256px;
+}
+
+/* Floating background blobs */
+.bg-blobs{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.bg-blob{position:absolute;border-radius:50%;filter:blur(80px);opacity:0.4;will-change:transform}
+.bg-blob-1{width:400px;height:400px;top:-5%;left:-5%;background:radial-gradient(circle,rgba(0,212,170,0.25),transparent 70%);animation:bfloat1 18s ease-in-out infinite}
+.bg-blob-2{width:350px;height:350px;bottom:10%;right:-8%;background:radial-gradient(circle,rgba(255,107,53,0.2),transparent 70%);animation:bfloat2 22s ease-in-out infinite}
+.bg-blob-3{width:300px;height:300px;top:40%;left:50%;background:radial-gradient(circle,rgba(120,80,220,0.2),transparent 70%);animation:bfloat3 20s ease-in-out infinite}
+@keyframes bfloat1{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(40px,30px) scale(1.08)}}
+@keyframes bfloat2{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-30px,-40px) scale(1.05)}}
+@keyframes bfloat3{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(20px,-30px) scale(0.95)}}
+
+/* Floating particles */
+.particles{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+.particle{position:absolute;width:2px;height:2px;background:var(--accent);border-radius:50%;opacity:0;animation:pfloat linear infinite;box-shadow:0 0 4px rgba(0,212,170,0.3)}
+@keyframes pfloat{0%{opacity:0;transform:translateY(100vh) scale(0)}10%{opacity:0.4}90%{opacity:0.1}100%{opacity:0;transform:translateY(-10vh) scale(1)}}
+
+a{color:var(--accent2);text-decoration:none}
+
+/* Rotating conic gradient border */
+@property --angle{syntax:'<angle>';initial-value:0deg;inherits:false}
+@keyframes rotateBorder{to{--angle:360deg}}
+
+/* ===== TOP BAR (Glass) ===== */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;height:56px;padding:0 24px;
+  background:rgba(6,10,16,0.7);
+  backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+  border-bottom:1px solid var(--glass-border);
+  box-shadow:0 4px 30px rgba(0,0,0,0.2);
+  flex-shrink:0;z-index:10;position:relative;
+}
+.logo{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;letter-spacing:-.3px}
+.logo-icon{width:32px;height:32px;background:linear-gradient(135deg,var(--accent),var(--orange));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px}
+.logo span{color:var(--accent)}
+.nav-links{display:flex;gap:20px;font-size:13px;color:var(--text2)}
+.nav-links a:hover{color:var(--text)}
+.nav-links a{color:var(--text2);text-decoration:none}
+.badge{background:var(--accent);color:var(--bg);font-size:10px;padding:2px 6px;border-radius:4px;font-weight:600;vertical-align:super;margin-left:4px}
+
+/* Main Layout */
+.main{display:flex;height:calc(100vh - 56px);position:relative;z-index:2}
+
+/* ===== Left Panel — Chat ===== */
+.chat-panel{width:60%;display:flex;flex-direction:column;border-right:1px solid var(--glass-border)}
+.chat-messages{flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:20px}
+.chat-messages::-webkit-scrollbar{width:6px}
+.chat-messages::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:3px}
+
+/* Chat messages — glass */
+.msg{display:flex;gap:12px;max-width:88%;animation:fadeUp .4s ease}
+.msg.user{align-self:flex-end;flex-direction:row-reverse}
+.msg-avatar{width:32px;height:32px;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:14px}
+.msg.ai .msg-avatar{background:linear-gradient(135deg,var(--accent),var(--orange))}
+.msg.user .msg-avatar{background:var(--bg4);font-size:12px;color:var(--text2)}
+.msg-bubble{
+  padding:12px 16px;border-radius:var(--glass-radius);line-height:1.6;font-size:14px;
+  position:relative;overflow:hidden;
+}
+.msg.ai .msg-bubble{
+  background:var(--glass-bg);
+  border:1px solid var(--glass-border);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  box-shadow:var(--glass-shadow);
+}
+.msg.user .msg-bubble{
+  background:rgba(30,58,95,0.5);
+  border:1px solid rgba(38,74,115,0.5);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  box-shadow:var(--glass-shadow);
+}
+.msg-bubble code{background:var(--bg);padding:2px 6px;border-radius:4px;font-size:13px}
+.msg-bubble pre{background:var(--bg);padding:12px;border-radius:8px;overflow-x:auto;margin:8px 0;font-size:13px}
+
+.typing-cursor::after{content:'▌';animation:blink 1s step-end infinite;color:var(--accent)}
+@keyframes blink{50%{opacity:0}}
+
+.chat-input-area{padding:16px 24px;border-top:1px solid var(--glass-border);background:rgba(12,18,32,0.8);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.chat-input-wrap{
+  display:flex;gap:10px;
+  background:var(--glass-bg);
+  border:1px solid var(--glass-border);
+  border-radius:var(--glass-radius);
+  padding:8px 8px 8px 16px;
+  transition:border-color .3s, box-shadow .3s, backdrop-filter .3s;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  box-shadow:var(--glass-shadow);
+}
+.chat-input-wrap:focus-within{border-color:var(--accent);box-shadow:0 0 20px rgba(0,212,170,0.1),var(--glass-shadow);backdrop-filter:blur(20px)}
+.chat-input-wrap input{flex:1;background:none;border:none;outline:none;color:var(--text);font-size:14px}
+.chat-input-wrap input::placeholder{color:var(--text3)}
+.send-btn{width:36px;height:36px;border-radius:10px;background:var(--accent);border:none;color:var(--bg);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.send-btn:hover{background:var(--accent2);box-shadow:0 0 16px rgba(0,212,170,0.3)}
+.send-btn svg{width:18px;height:18px}
+.example-chips{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.chip{
+  font-size:12px;padding:6px 12px;
+  background:var(--glass-bg);
+  border:1px solid var(--glass-border);
+  border-radius:20px;color:var(--text2);cursor:pointer;
+  transition:all .3s;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+}
+.chip:hover{background:var(--glass-bg-hover);color:var(--text);border-color:var(--accent);box-shadow:0 0 12px rgba(0,212,170,0.1)}
+
+/* ===== Right Panel — Agent ===== */
+.agent-panel{width:40%;display:flex;flex-direction:column;background:rgba(12,18,32,0.6);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.agent-header{padding:16px 20px;border-bottom:1px solid var(--glass-border)}
+.agent-header h3{font-size:14px;font-weight:600;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.progress-bar-wrap{height:4px;background:var(--bg);border-radius:2px;overflow:hidden;box-shadow:0 0 8px rgba(0,212,170,0.1)}
+.progress-bar{height:100%;background:linear-gradient(90deg,var(--accent),var(--orange));border-radius:2px;transition:width .8s ease;width:0%;box-shadow:0 0 10px rgba(0,212,170,0.3)}
+
+.agent-steps{flex:1;overflow-y:auto;padding:16px 20px;display:flex;flex-direction:column;gap:4px}
+.agent-steps::-webkit-scrollbar{width:6px}
+.agent-steps::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:3px}
+
+/* Steps — glass */
+.step{
+  border:1px solid transparent;
+  border-radius:var(--glass-radius);
+  padding:12px 14px;
+  transition:all .4s cubic-bezier(0.4,0,0.2,1);
+  animation:fadeUp .3s ease;
+  position:relative;overflow:hidden;
+}
+.step.running{
+  background:var(--glass-bg);
+  border-color:var(--glass-border);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  box-shadow:var(--glass-shadow);
+}
+.step.running::before{
+  content:'';position:absolute;inset:-1px;border-radius:var(--glass-radius);padding:1px;
+  background:conic-gradient(from var(--angle,0deg),rgba(0,212,170,0.3),transparent 40%,rgba(255,107,53,0.2) 60%,transparent);
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+  animation:rotateBorder 3s linear infinite;
+}
+.step.complete{
+  opacity:.7;
+  background:rgba(255,255,255,0.02);
+  border-color:rgba(255,255,255,0.04);
+}
+.step-header{display:flex;align-items:center;gap:10px;cursor:pointer}
+.step-icon{font-size:16px;width:24px;text-align:center;flex-shrink:0}
+.step-icon.pending{color:var(--text3)}
+.step-icon.running{color:var(--yellow);animation:pulse 1.5s infinite}
+.step-icon.complete{color:var(--green)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.step-title{font-size:13px;font-weight:600;flex:1}
+.step-dur{font-size:11px;color:var(--text3);font-variant-numeric:tabular-nums}
+.step-detail{max-height:0;overflow:hidden;transition:max-height .4s ease}
+.step.open .step-detail{max-height:400px}
+.step-detail-inner{
+  margin-top:8px;padding-top:8px;
+  border-top:1px solid var(--glass-border);
+  font-size:12px;color:var(--text2);line-height:1.6;
+}
+.step-detail-inner pre{background:var(--bg);padding:8px;border-radius:8px;margin-top:6px;font-size:11px;overflow-x:auto;color:var(--text3)}
+
+.agent-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--text3);gap:12px;text-align:center;padding:40px}
+.agent-empty-icon{font-size:40px;opacity:.3}
+.agent-empty p{font-size:13px;max-width:240px}
+
+/* Mobile */
+@media(max-width:768px){
+  .main{flex-direction:column}
+  .chat-panel{width:100%;height:60vh;border-right:none}
+  .agent-panel{width:100%;height:40vh;border-top:1px solid var(--glass-border)}
+  .nav-links{display:none}
+}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+
+<!-- Background effects -->
+<div class="bg-blobs">
+  <div class="bg-blob bg-blob-1"></div>
+  <div class="bg-blob bg-blob-2"></div>
+  <div class="bg-blob bg-blob-3"></div>
+</div>
+<div class="particles" id="particles"></div>
+
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon">🧬</div>
+    <a href="index.html" style="text-decoration:none;color:inherit">Agentic <span>Bio</span></a> <span class="badge">DEMO</span>
+  </div>
+  <div class="nav-links">
+    <a href="index.html">← Back to Home</a>
+    <a href="#">Docs</a>
+    <a href="#">GitHub</a>
+  </div>
+</div>
+
+<div class="main">
+  <!-- Chat Panel -->
+  <div class="chat-panel">
+    <div class="chat-messages" id="chatMessages">
+      <div class="msg ai">
+        <div class="msg-avatar">🧬</div>
+        <div class="msg-bubble">Welcome to <strong>Agentic Bio</strong>. I can help you design protein binders, analyze structures, and run computational protein design workflows autonomously.<br><br>Try asking me to design a binder, or click an example below.</div>
+      </div>
+    </div>
+    <div class="chat-input-area">
+      <div class="chat-input-wrap">
+        <input type="text" id="chatInput" placeholder="Describe your protein design task..." autocomplete="off">
+        <button class="send-btn" id="sendBtn" title="Send">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+      <div class="example-chips">
+        <div class="chip" data-query="Design a binder for RBX1 RING domain">RBX1 binder</div>
+        <div class="chip" data-query="Analyze the interface of the KRAS-SOS complex">KRAS-SOS analysis</div>
+        <div class="chip" data-query="Generate a de novo miniprotein that binds PD-L1">PD-L1 miniprotein</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Agent Panel -->
+  <div class="agent-panel">
+    <div class="agent-header">
+      <h3>⚡ Agent Executor</h3>
+      <div class="progress-bar-wrap"><div class="progress-bar" id="progressBar"></div></div>
+    </div>
+    <div class="agent-steps" id="agentSteps">
+      <div class="agent-empty">
+        <div class="agent-empty-icon">🤖</div>
+        <p>Agent steps will appear here when you submit a design task.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Particles
+(function(){
+  const c=document.getElementById('particles');
+  for(let i=0;i<15;i++){
+    const p=document.createElement('div');
+    p.className='particle';
+    p.style.left=Math.random()*100+'%';
+    p.style.animationDuration=(10+Math.random()*15)+'s';
+    p.style.animationDelay=Math.random()*8+'s';
+    p.style.width=p.style.height=(1+Math.random()*2)+'px';
+    if(Math.random()>0.7){p.style.background='#FF6B35';p.style.boxShadow='0 0 4px rgba(255,107,53,0.3)'}
+    c.appendChild(p);
+  }
+})();
+
+// ========== RBX1 Example Flow ==========
+const RBX1_FLOW = {
+  aiMessages: [
+    "I'll design a high-affinity binder for the **RBX1 RING domain** (RING-box protein 1). This is a key component of the Cullin-RING ligase (CRL) complex.\n\nLet me walk through the full pipeline:",
+    "**Pipeline complete.** Here's a summary of the results:\n\n• **Target:** RBX1 RING domain (residues 38–108, UniProt Q99436)\n• **PDB template:** 1LDJ (CRL1 complex)\n• **Hotspot surface:** 3 pockets identified around Zn²⁺-coordinating loops\n• **Binders generated:** 200 candidates via Boltz-Gen\n• **Top design (AB-001):** 68 residues, 3-helix bundle, predicted ΔΔG = −12.3 kcal/mol\n• **Stability (Chai-1):** pLDDT = 91.4, RMSD = 1.2 Å\n\nI'll generate a full report with structure files. Want me to proceed to experimental planning?"
+  ],
+  steps: [
+    { name: "Literature Scan", desc: "Searching PubMed & AlphaFold DB for RBX1 structural data", duration: "3.2s",
+      detail: "Found 47 relevant publications. Key references:\n• Duda et al. (2008) — CRL1–RBX1 structure (1LDJ)\n• Sato et al. (2022) — AlphaFold-Multimer model of CRL complex\n• 3 experimental PDB entries: 1LDJ, 4P5O, 6TTU" },
+    { name: "Structure Retrieval", desc: "Fetching RBX1 RING domain coordinates and processing", duration: "4.1s",
+      detail: "Downloaded 1LDJ chain B (RBX1 RING domain)\nExtracted residues 38–108, removed crystallographic partners\nPrepared surface: 2 Zn²⁺ ions, 3 cross-brace loops\nElectrostatic surface computed via APBS" },
+    { name: "Hotspot Analysis", desc: "Computing druggable pockets and interaction hotspots", duration: "5.8s",
+      detail: "FTMap scan: 3 consensus sites identified\n\nSite 1 (highest): Loop 1–2 junction (res 52–60)\n  Druggability score: 0.87\n  Key residues: Cys53, His57, Cys58\n\nSite 2: Loop 3–4 region (res 82–90)\n  Druggability score: 0.72\n\nSite 3: C-terminal helix interface\n  Druggability score: 0.61" },
+    { name: "Binder Generation", desc: "Running Boltz-Gen on A100 — generating 200 candidate binders", duration: "28.4s",
+      detail: "Boltz-Gen v0.3.2 — 8×A100, 120s per batch\n\nConfig:\n  target: RBX1_38-108\n  binders_per_design: 10\n  total_designs: 200\n  backbone_noise: 0.5Å\n\nCompleted 20/20 batches ✓\nFiltered by clash score < 15: 156 passed" },
+    { name: "Interface Scoring", desc: "Boltz interface energy + Rosetta ΔΔG ranking", duration: "6.3s",
+      detail: "Top 10 candidates by interface score:\n\n  Rank | ID     | iScore | ΔΔG (kcal/mol)\n  ─────────────────────────────────\n   1   | AB-001 | -42.1  | -12.3\n   2   | AB-014 | -39.8  | -11.7\n   3   | AB-007 | -38.5  | -11.2\n   4   | AB-033 | -37.9  | -10.9\n   5   | AB-051 | -36.4  | -10.5" },
+    { name: "Stability Check", desc: "Chai-1 monomer folding prediction for top candidates", duration: "18.7s",
+      detail: "Chai-1 folding check (top 10):\n\n  ID     | pLDDT | pTM  | Folded?\n  ─────────────────────────────────\n  AB-001 | 91.4  | 0.89 | ✓\n  AB-014 | 89.7  | 0.85 | ✓\n  AB-007 | 87.2  | 0.82 | ✓\n  AB-033 | 93.1  | 0.91 | ✓\n  AB-051 | 86.5  | 0.80 | ✓\n\nAll candidates pass stability threshold (pLDDT > 80)" },
+    { name: "Report Generation", desc: "Compiling results, structure files, and design summary", duration: "2.1s",
+      detail: "Generated:\n  📄 agenticbio_rbx1_report.pdf (design summary)\n  📁 AB-001_complex.pdb (top binder-RBX1 complex)\n  📁 AB-001_binder.pdb (binder monomer)\n  📊 interface_analysis.json (per-residue contacts)\n\nAll files ready for download." }
+  ]
+};
+
+// ========== Helpers ==========
+const $ = s => document.querySelector(s);
+const chatMessages = $('#chatMessages');
+const chatInput = $('#chatInput');
+const agentSteps = $('#agentSteps');
+const progressBar = $('#progressBar');
+
+function addMsg(text, type='ai', typing=false) {
+  const div = document.createElement('div');
+  div.className = `msg ${type}`;
+  const avatar = type === 'ai' ? '🧬' : '👤';
+  div.innerHTML = `<div class="msg-avatar">${avatar}</div><div class="msg-bubble">${formatMd(text)}</div>`;
+  chatMessages.appendChild(div);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+  if (typing) div.querySelector('.msg-bubble').classList.add('typing-cursor');
+  return div;
+}
+
+function formatMd(t) {
+  return t.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+          .replace(/`(.*?)`/g,'<code>$1</code>')
+          .replace(/\n/g,'<br>');
+}
+
+function typeMsg(text, type='ai') {
+  return new Promise(resolve => {
+    const div = addMsg('', type);
+    const bubble = div.querySelector('.msg-bubble');
+    bubble.classList.add('typing-cursor');
+    let i = 0;
+    const interval = setInterval(() => {
+      const chunk = Math.min(3, text.length - i);
+      i += chunk;
+      bubble.innerHTML = formatMd(text.slice(0, i));
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+      if (i >= text.length) {
+        clearInterval(interval);
+        bubble.classList.remove('typing-cursor');
+        resolve();
+      }
+    }, 15);
+  });
+}
+
+function clearAgentPanel() { agentSteps.innerHTML = ''; }
+
+function addStep(step, status='pending') {
+  const el = document.createElement('div');
+  el.className = `step ${status}`;
+  el.innerHTML = `
+    <div class="step-header">
+      <span class="step-icon ${status}">${status==='running'?'⏳':status==='complete'?'✅':'⏸'}</span>
+      <span class="step-title">${step.name}</span>
+      <span class="step-dur">${status==='running'?'...':status==='complete'?step.duration:''}</span>
+    </div>
+    <div class="step-detail"><div class="step-detail-inner">${status==='complete'?formatMd(step.detail):'<span style="color:var(--text3)">Processing...</span>'}</div></div>
+  `;
+  el.querySelector('.step-header').addEventListener('click', () => el.classList.toggle('open'));
+  agentSteps.appendChild(el);
+  agentSteps.scrollTop = agentSteps.scrollHeight;
+  return el;
+}
+
+function updateStep(el, step, status) {
+  el.className = `step ${status}`;
+  const icon = el.querySelector('.step-icon');
+  icon.className = `step-icon ${status}`;
+  icon.textContent = status==='running'?'⏳':status==='complete'?'✅':'⏸';
+  el.querySelector('.step-dur').textContent = status==='complete'?step.duration:'';
+  if (status==='complete') el.querySelector('.step-detail-inner').innerHTML = formatMd(step.detail);
+}
+
+async function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ========== Main Flow ==========
+async function runFlow(flow) {
+  const query = flow === RBX1_FLOW ? "Design a binder for RBX1 RING domain" : chatInput.value;
+  addMsg(query, 'user');
+  chatInput.value = '';
+  clearAgentPanel();
+
+  chatInput.disabled = true;
+  $('#sendBtn').disabled = true;
+
+  const steps = flow.steps;
+  const total = steps.length;
+
+  const typeP = typeMsg(flow.aiMessages[0]);
+
+  for (let i = 0; i < total; i++) {
+    const el = addStep(steps[i], 'running');
+    progressBar.style.width = `${((i + 0.5) / total) * 100}%`;
+    const dur = parseFloat(steps[i].duration) * 120;
+    await sleep(Math.min(dur, 2000));
+    updateStep(el, steps[i], 'complete');
+    progressBar.style.width = `${((i + 1) / total) * 100}%`;
+  }
+
+  await typeP;
+  progressBar.style.width = '100%';
+  await sleep(600);
+  await typeMsg(flow.aiMessages[1]);
+
+  chatInput.disabled = false;
+  $('#sendBtn').disabled = false;
+}
+
+// ========== Events ==========
+$('#sendBtn').addEventListener('click', () => {
+  if (chatInput.disabled) return;
+  const val = chatInput.value.trim();
+  if (!val) return;
+  if (val.toLowerCase().includes('rbx1')) {
+    runFlow(RBX1_FLOW);
+  } else {
+    addMsg(val, 'user');
+    chatInput.value = '';
+    typeMsg("This is a demo — only the **RBX1 binder design** flow is fully scripted. In production, Agentic Bio would handle any protein design query through its full computational pipeline.");
+  }
+});
+
+chatInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') $('#sendBtn').click();
+});
+
+document.querySelectorAll('.chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    const q = chip.dataset.query;
+    if (q.toLowerCase().includes('rbx1')) {
+      runFlow(RBX1_FLOW);
+    } else {
+      chatInput.value = q;
+      $('#sendBtn').click();
+    }
+  });
+});
+</script>
+</body>
+</html>
